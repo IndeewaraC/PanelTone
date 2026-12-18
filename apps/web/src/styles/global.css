@@ -483,3 +483,50 @@ select {
     width: 100%;
   }
 }
+
+.formula {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.formula h3, .formula > label, .formula .generate {
+  margin-top: 1rem;
+}
+.formula textarea {
+  font: 0.9rem monospace;
+  border: 1px solid #d9e2de;
+  border-radius: 7px;
+  padding: 0.8rem;
+  resize: vertical;
+  min-width: 0;
+  width: 100%;
+}
+.mix-card {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 0.7rem;
+  align-items: end;
+  margin: 1rem 0;
+}
+.mix-card img {
+  width: 56px;
+  border-radius: 6px;
+}
+.formula .generate, .formula table {
+  width: 100%;
+}
+.formula table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 1rem;
+}
+.formula th, .formula td {
+  text-align: right;
+  border-bottom: 1px solid #d9e2de;
+  padding: 0.65rem 0.3rem;
+}
+.formula th:first-child, .formula td:first-child {
+  text-align: left;
+}
+.formula th {
+  background: #eff3f0;
+}

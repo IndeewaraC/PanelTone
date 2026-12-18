@@ -5,6 +5,8 @@ import {
   workOrderVersionSchema,
 } from "@paneltone/shared";
 import type { PanelAnalysisResult, WorkOrderVersion } from "@paneltone/shared";
+import { mixSchema } from "./mix";
+import type { Mix } from "./mix";
 import { z } from "zod";
 
 const maxArchiveBytes = 160 * 1024 * 1024;
@@ -18,6 +20,7 @@ const photoSchema = z.strictObject({
 });
 
 const versionSchema = workOrderVersionSchema.safeExtend({
+  mix: mixSchema.optional(),
   savedAt: z.iso.datetime(),
   analysis: panelAnalysisResultSchema.optional(),
 });
@@ -68,6 +71,7 @@ export async function appendVersion(
   details: Pick<WorkOrderVersion, "vehicle" | "countryCode" | "supplierSystemId">,
   files: File[],
   analysis?: PanelAnalysisResult,
+  mix?: Mix,
 ): Promise<WorkOrderArchive> {
   const number = workOrderNumberSchema.parse(workOrderNumber);
   const workOrderId = archive?.workOrderId ?? crypto.randomUUID();
@@ -88,6 +92,7 @@ export async function appendVersion(
   }
   const version = versionSchema.parse({
     ...details,
+    mix,
     workOrderId,
     version: (archive?.versions.length ?? 0) + 1,
     photoIds,

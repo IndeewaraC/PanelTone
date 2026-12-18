@@ -9,6 +9,10 @@ import { analysePanel, getAnalysisStatus } from "../../lib/api";
 import { appendVersion, downloadArchive, openArchive, restorePhotos, workOrderNumberSchema } from "./work-order-archive";
 import type { SavedVersion, WorkOrderArchive } from "./work-order-archive";
 
+import { FormulaGenerator } from "./FormulaGenerator";
+import { emptyMix } from "./mix";
+import type { Mix } from "./mix";
+
 const hostedWorkspace = import.meta.env.MODE === "hosted";
 
 interface WorkOrderDraftProps {
@@ -17,6 +21,16 @@ interface WorkOrderDraftProps {
 }
 
 export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: WorkOrderDraftProps) {
+  const [mix, setMix] = useState<Mix>(emptyMix);
+  const [mixBusy, setMixBusy] = useState(false);
+  const [supplierId, setSupplierId] = useState<string>(SUPPLIER_SYSTEMS[0].id);
+  const [mixKey, setMixKey] = useState(0);
+
+  function invalidateMix() {
+    setMix((current) => ({ ...current, generatedVariant: undefined }));
+    setMixKey((key) => key + 1);
+  }
+
   const formRef = useRef<HTMLFormElement>(null);
   const [archive, setArchive] = useState<WorkOrderArchive | null>(null);
   const [loadedVersion, setLoadedVersion] = useState<SavedVersion | null>(null);
@@ -48,7 +62,7 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
 
   async function submitReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (hostedWorkspace || isAnalysing) return;
+    if (hostedWorkspace || isAnalysing || mixBusy) return;
     setError("");
     setResult(null);
     if (files.length < PHOTO_LIMITS.min || files.length > PHOTO_LIMITS.max) {
@@ -93,6 +107,9 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
     setLoadedVersion(version);
     onWorkOrderNumberChange(order.workOrderNumber);
     setFiles(photos);
+    setMix(version.mix ?? emptyMix);
+    setSupplierId(version.supplierSystemId);
+    setMixKey((key) => key + 1);
     setResult(version.analysis ?? null);
     setError("");
     setArchiveError("");
@@ -135,6 +152,9 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
     setLoadedVersion(null);
     onWorkOrderNumberChange("");
     setFiles([]);
+    setMix(emptyMix);
+    setSupplierId(SUPPLIER_SYSTEMS[0].id);
+    setMixKey((key) => key + 1);
     setResult(null);
     setError("");
     setArchiveError("");
@@ -172,6 +192,7 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
         { vehicle: vehicle.data, countryCode: country, supplierSystemId: supplier.id },
         files,
         result ?? undefined,
+        mix,
       );
       downloadArchive(order);
       setArchive(order);
@@ -191,11 +212,12 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
       className="draft-form"
       onSubmit={submitReview}
       onChange={() => {
+        invalidateMix();
         setResult(null);
         setError("");
       }}
     >
-      <fieldset className="draft-fields" disabled={isAnalysing || archiveBusy}>
+      <fieldset className="draft-fields" disabled={isAnalysing || archiveBusy || mixBusy}>
         <section className="card" aria-label="Work-order files">
           <h2>Work-order files</h2>
           <p className="muted">Open the latest JSON file to continue a work order. Opening a file or choosing a version replaces the current draft.</p>
@@ -265,6 +287,7 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
             files={files}
             onFilesChange={(photos) => {
               setFiles(photos);
+              invalidateMix();
               setResult(null);
               setError("");
             }}
@@ -294,7 +317,11 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
               <select
                 key={draftKey}
                 name="supplierSystemId"
-                defaultValue={loadedVersion?.supplierSystemId ?? SUPPLIER_SYSTEMS[0].id}
+                value={supplierId}
+                onChange={(event) => {
+                  setSupplierId(event.target.value);
+                  setMix((current) => ({ ...current, recipe: "", revision: "", generatedVariant: undefined }));
+                }}
               >
                 {SUPPLIER_SYSTEMS.map((supplier) => (
                   <option key={supplier.id} value={supplier.id}>
@@ -305,9 +332,17 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
             </label>
           </div>
           <p className="muted">
-            Supplier reference charts and mixing formulas will be connected in the next stage.
+            Select your paint system before adding its formula. Changing systems clears the supplier rows and revision.
           </p>
         </section>
+        <FormulaGenerator
+          key={mixKey}
+          files={files}
+          mix={mix}
+          update={setMix}
+          busy={setMixBusy}
+          supplier={SUPPLIER_SYSTEMS.find((item) => item.id === supplierId)!.name}
+        />
         <div className="draft-actions">
           <p className="muted">Each download contains every saved version and its photographs.</p>
           <button className="button primary" type="button" onClick={saveOrder}>
@@ -370,8 +405,7 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
           <p className="muted">Model: {result.model}</p>
           <div className="assessment-text">{result.assessment}</div>
           <p className="muted">
-            This assesses your photographs. Verified paint-code matching and supplier mixing
-            formulas are still pending.
+            This assesses your photographs. Use the formula generator for supplier weights.
           </p>
         </section>
       )}

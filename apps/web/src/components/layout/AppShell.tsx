@@ -20,8 +20,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           <a href="#vehicle">Vehicle</a>
           <a href="#photos">Photographs</a>
           <a href="#supplier">Paint system</a>
+          <a href="#formula">Generate formula</a>
         </nav>
-        <span className="status-pill">Starter workspace</span>
+        <span className="status-pill">Paint matching</span>
       </header>
       <main id="main" className="page-container">
         {children}
