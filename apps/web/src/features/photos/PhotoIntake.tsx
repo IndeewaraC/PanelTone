@@ -112,7 +112,8 @@ export function PhotoIntake({ files, onFilesChange }: PhotoIntakeProps) {
         ))}
       </div>
       <p className="muted small">
-        Originals stay in this tab. AI review sends resized copies to OpenAI.
+        Originals stay in this tab.
+        {import.meta.env.MODE !== "hosted" && " AI review sends resized copies to OpenAI."}
       </p>
     </div>
   );
