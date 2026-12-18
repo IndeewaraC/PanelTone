@@ -1,0 +1,33 @@
+{
+  "name": "paneltone",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Automotive paint matching workspace",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=22.12.0",
+    "npm": ">=10"
+  },
+  "scripts": {
+    "setup": "node scripts/setup-env.mjs",
+    "predev": "npm run build --workspace @paneltone/shared",
+    "dev": "concurrently -k -n shared,api,web \"npm run dev --workspace @paneltone/shared\" \"npm run dev --workspace @paneltone/api\" \"npm run dev --workspace @paneltone/web\"",
+    "build": "npm run build --workspace @paneltone/shared && npm run build --workspace @paneltone/api && npm run build --workspace @paneltone/web",
+    "typecheck": "npm run build --workspace @paneltone/shared && npm run typecheck --workspaces --if-present",
+    "test": "npm run build --workspace @paneltone/shared && npm run test --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run typecheck && npm test && npm run build && npm run format:check",
+    "db:up": "docker compose --env-file .env -f infra/docker/compose.yaml up -d",
+    "db:down": "docker compose --env-file .env -f infra/docker/compose.yaml down"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "concurrently": "10.1.0",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2"
+  }
+}
