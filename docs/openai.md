@@ -31,8 +31,16 @@ The API reads the repository's root `.env` by default. `PANELTONE_ENV_FILE` can 
 
 The development API watches the root `.env` and restarts when you save it. Production processes must be restarted after changing credentials.
 
-Adding a key configures the internal adapter. The **Analyse panel** button remains inactive until the authenticated analysis endpoint and frontend integration are implemented. Supplier-data connections are separate planned integrations; no supplier API key is required by the current scaffold.
+## Test locally
 
-The adapter validates the number and shape of image inputs, requests a text assessment, disables response storage with `store: false`, and bounds request timeout/retries. It is intentionally an internal function until authenticated photo storage and request controls exist. `store: false` is an API setting, not a blanket data-retention guarantee.
+1. Run `npm.cmd run dev` from the repository root and open `http://127.0.0.1:5173/`.
+2. Confirm the form displays **AI review ready** and the configured model.
+3. Enter a work-order number, vehicle year, brand and model.
+4. Upload or capture 3–8 different panel photographs, then click **Analyse panel**.
+5. Read the **AI photo assessment** below the form. A request can take up to a minute or more. Errors explain missing credentials, API billing/quota, model access or connection failures.
 
-No API call was made during project creation. The adapter has been prepared for implementation; live image analysis, output handling and account/model access require later integration testing. AI review must not fabricate supplier formulas or toner weights.
+The browser resizes copies to a maximum edge of 1600 pixels and sends JPEGs up to 2 MB each. Original files remain in browser memory. `POST /api/analysis` validates the vehicle, photo count, uniqueness, base64 and MIME signatures before calling OpenAI. `GET /api/analysis/status` reports readiness and model name without exposing the key. Only one review runs at a time.
+
+The adapter requests a text assessment, uses low reasoning effort, disables response storage with `store: false`, and bounds the request to 3000 output tokens and a 90-second SDK timeout without automatic retries. `store: false` is an API setting, not a blanket data-retention guarantee. API requests use the user's API account and can incur usage charges.
+
+The routes are restricted to loopback connections, local hostnames and local browser origins. They support local testing while full application authentication and private image storage remain pending. Do not expose this testing workflow publicly. The review assesses image quality and visible finish; OEM paint-code matching and verified supplier formulas remain separate planned features.

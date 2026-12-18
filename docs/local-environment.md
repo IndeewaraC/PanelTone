@@ -14,4 +14,4 @@ The server reads the root `.env`. Store the OpenAI key on the `OPENAI_API_KEY=` 
 
 While `npm.cmd run dev` is running, saving the root `.env` restarts the API automatically.
 
-The optional PostgreSQL schema still needs a running PostgreSQL instance. Photo analysis is an internal adapter; the public analysis workflow and supplier connections remain pending.
+The local AI review does not require PostgreSQL. After entering a work-order number, vehicle details and 3–8 photos, use **Analyse panel** to test OpenAI. PostgreSQL persistence, application authentication and supplier connections remain pending.

@@ -158,6 +158,32 @@ nav a:hover {
   gap: 1.3rem;
   min-width: 0;
 }
+.draft-fields {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 1.3rem;
+}
+.ai-status {
+  margin: 0;
+}
+.analysis-error {
+  padding: 1rem;
+  background: #fff0e9;
+  border-radius: 8px;
+}
+.analysis-result {
+  border-color: #9db5a8;
+}
+.assessment-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-top: 1rem;
+  font-size: 0.9rem;
+  line-height: 1.8;
+}
 .card {
   padding: 1.6rem;
   background: white;

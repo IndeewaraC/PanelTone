@@ -7,11 +7,11 @@ flowchart LR
   Shared --> API
   API -. authenticated workflows to implement .-> DB[(PostgreSQL)]
   API -. private uploads to implement .-> Files[Object storage]
-  API -. internal adapter, no route yet .-> AI[OpenAI Responses API]
+  API -- local photo review --> AI[OpenAI Responses API]
   Data[Authorized OEM and supplier data] -. import to implement .-> DB
 ```
 
-The only mounted routes are `GET /api/health` and `GET /api/suppliers/`. No write, authentication, upload or analysis endpoints are exposed. The Vite development proxy forwards `/api` to localhost port 3001. A production host must serve the SPA and forward `/api` to the server; deployment is outside this scaffold.
+Mounted routes are `GET /api/health`, `GET /api/suppliers/`, `GET /api/analysis/status` and `POST /api/analysis`. AI routes are local-only and reject non-loopback addresses, unexpected hostnames and foreign browser origins. The Vite development proxy forwards `/api` to localhost port 3001. Authentication and work-order save endpoints remain pending. Production deployment requires replacing the local-test boundary with authenticated access.
 
 All external dependencies are installed at the repository root. Vite and TypeScript resolve `@paneltone/shared` directly to the shared source. The API imports the shared build through `src/shared.ts`; root scripts build those contracts before starting or checking the API. This avoids directory links on filesystems that do not support npm workspaces.
 
@@ -31,7 +31,7 @@ Backend modules should grow into `routes.ts` for transport, `service.ts` for bus
 - `paint_references` stores sourced colour data and CIELAB measurements.
 - `supplier_formulas` and `formula_toners` retain supplier revisions, verification and relative toner parts.
 
-The initial SQL is a schema scaffold, not an implemented repository. The SPA currently keeps all inputs and photos in memory. Changing or closing the tab clears them. Preview swatches have no dedicated persistence field and must remain excluded from future analysis JSON.
+The initial SQL is a schema scaffold, not an implemented repository. The SPA keeps inputs, original photos and review results in memory. AI review sends resized copies through the server to OpenAI. Closing or reloading the tab clears the draft. Preview swatches have no dedicated persistence field and must remain excluded from future analysis JSON.
 
 ## Planned analysis flow
 

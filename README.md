@@ -2,7 +2,7 @@
 
 Automotive paint-matching SPA scaffold based on the [shared PanelTone project conversation](https://chatgpt.com/share/6b2495a3-5b60-83e8-8deb-aad465f7968d).
 
-The workspace uses React + Vite for the responsive SPA, Fastify for the server, shared TypeScript/Zod contracts, and a PostgreSQL schema. It includes a starter screen, local photograph previews, health/catalog endpoints, and an internal OpenAI image-review adapter. Authentication, persistence, calibrated colour matching and supplier formula imports are planned modules.
+The workspace uses React + Vite for the responsive SPA, Fastify for the server, shared TypeScript/Zod contracts, and a PostgreSQL schema. It includes local photograph previews and a working local-only OpenAI photo-review workflow. Authentication, persistence, calibrated colour matching and supplier formula imports are planned modules.
 
 ## Start locally
 
@@ -76,4 +76,6 @@ The database's first startup applies `apps/api/src/database/migrations/001_initi
 - [OpenAI integration](docs/openai.md)
 - [Implementation sequence](docs/roadmap.md)
 
-The supplier entries are names only. No licensed colour charts, paint codes or chemical formulas are bundled. The current manual swatch is temporary browser state; it is not an AI prediction or a saved paint colour.
+To test AI review, set `OPENAI_API_KEY` in `.env`, enter a work-order number and vehicle details, add 3–8 photos, then click **Analyse panel**. The browser resizes copies before sending them through the server to OpenAI. API usage is billed to your API project. Review results appear in the same page; orders and images are not persisted by PanelTone.
+
+The AI routes are restricted to loopback addresses and local browser origins. They are for local testing until application authentication is implemented. The supplier entries are names only. No licensed colour charts, paint codes or chemical formulas are bundled. The manual swatch is temporary browser state, separate from the AI photo assessment.

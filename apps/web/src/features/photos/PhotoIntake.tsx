@@ -2,8 +2,12 @@ import { useEffect, useState } from "react";
 import type { ChangeEvent } from "react";
 import { PHOTO_LIMITS, PHOTO_MIME_TYPES } from "@paneltone/shared";
 
-export function PhotoIntake() {
-  const [files, setFiles] = useState<File[]>([]);
+interface PhotoIntakeProps {
+  files: File[];
+  onFilesChange: (files: File[]) => void;
+}
+
+export function PhotoIntake({ files, onFilesChange }: PhotoIntakeProps) {
   const [previews, setPreviews] = useState<{ file: File; url: string }[]>([]);
   const [error, setError] = useState("");
 
@@ -38,7 +42,7 @@ export function PhotoIntake() {
       setError("That photograph has already been added.");
       return;
     }
-    setFiles(combined);
+    onFilesChange(combined);
     setError("");
   }
 
@@ -97,7 +101,7 @@ export function PhotoIntake() {
                 type="button"
                 aria-label={`Remove photograph ${index + 1}`}
                 onClick={() => {
-                  setFiles((current) => current.filter((_, i) => i !== index));
+                  onFilesChange(files.filter((_, i) => i !== index));
                   setError("");
                 }}
               >
@@ -107,7 +111,9 @@ export function PhotoIntake() {
           </figure>
         ))}
       </div>
-      <p className="muted small">Photos stay in this tab and are cleared when you reload.</p>
+      <p className="muted small">
+        Originals stay in this tab. AI review sends resized copies to OpenAI.
+      </p>
     </div>
   );
 }
