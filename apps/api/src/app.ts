@@ -1,5 +1,5 @@
 import Fastify from "fastify";
-import type { ApiHealth } from "@paneltone/shared";
+import type { ApiHealth } from "./shared.js";
 import { supplierRoutes } from "./modules/suppliers/routes.js";
 
 export function buildApp() {

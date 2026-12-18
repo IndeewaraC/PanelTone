@@ -13,6 +13,8 @@ flowchart LR
 
 The only mounted routes are `GET /api/health` and `GET /api/suppliers/`. No write, authentication, upload or analysis endpoints are exposed. The Vite development proxy forwards `/api` to localhost port 3001. A production host must serve the SPA and forward `/api` to the server; deployment is outside this scaffold.
 
+All external dependencies are installed at the repository root. Vite and TypeScript resolve `@paneltone/shared` directly to the shared source. The API imports the shared build through `src/shared.ts`; root scripts build those contracts before starting or checking the API. This avoids directory links on filesystems that do not support npm workspaces.
+
 ## Module boundaries
 
 Frontend feature folders own their components and future hooks. Keep reusable layout in `components/` and HTTP calls in `lib/`. Add frontend `auth`, `mixing` and `suppliers` feature folders when those screens have actual implementations.

@@ -16,7 +16,7 @@ npm.cmd run dev
 
 Open **http://localhost:5173**. The API runs on **http://127.0.0.1:3001/api/health**. On other operating systems, use `npm` in place of `npm.cmd`. The `.cmd` form also works when PowerShell disables `npm.ps1`.
 
-If installation reports a directory-link error, see the [local environment notes](docs/local-environment.md). This workspace uses npm package links.
+Dependencies are installed once at the repository root. The frontend, API and shared contracts use local source/build paths, so installation does not require npm workspace directory links. See the [local environment notes](docs/local-environment.md).
 
 `setup` creates a root `.env` without overwriting an existing file. The SPA and health API run without database or OpenAI credentials. The OpenAI adapter reads `OPENAI_API_KEY` and configurable `OPENAI_MODEL` on the server; it is not yet connected to a public route or the UI.
 

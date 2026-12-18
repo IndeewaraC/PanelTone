@@ -1,5 +1,5 @@
 import type { FastifyInstance } from "fastify";
-import { SUPPLIER_SYSTEMS } from "@paneltone/shared";
+import { SUPPLIER_SYSTEMS } from "../../shared.js";
 
 export async function supplierRoutes(app: FastifyInstance) {
   app.get("/", async () => ({

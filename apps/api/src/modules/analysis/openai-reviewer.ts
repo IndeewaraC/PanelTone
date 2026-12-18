@@ -1,6 +1,6 @@
 import OpenAI from "openai";
 import { z } from "zod";
-import { PHOTO_LIMITS, vehicleSchema } from "@paneltone/shared";
+import { PHOTO_LIMITS, vehicleSchema } from "../../shared.js";
 import { readServerConfig } from "../../config/env.js";
 
 const reviewInputSchema = z.object({

@@ -27,7 +27,9 @@ Never place that key in a browser variable or a `VITE_*` variable. No key is nee
 
 The root `.env` is excluded from Git. Do not put the actual key in `.env.example`, source files or a chat message. Leave the other environment settings in place when editing the two OpenAI settings.
 
-The current development server is configured with `PANELTONE_ENV_FILE` pointing to `E:\Indeewara\Projects\PanelTone\.env`, so the running system-drive copy reads the workspace file. For a normal checkout, the server reads that checkout's root `.env` by default. Restart the API after changing a key or model.
+The API reads the repository's root `.env` by default. `PANELTONE_ENV_FILE` can select another file when explicitly needed. Keep actual key values in `.env`; `apps/api/src/config/env.ts` only defines validation and must not contain a key.
+
+The development API watches the root `.env` and restarts when you save it. Production processes must be restarted after changing credentials.
 
 Adding a key configures the internal adapter. The **Analyse panel** button remains inactive until the authenticated analysis endpoint and frontend integration are implemented. Supplier-data connections are separate planned integrations; no supplier API key is required by the current scaffold.
 
