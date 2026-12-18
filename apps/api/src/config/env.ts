@@ -11,6 +11,8 @@ const environmentSchema = z.object({
 });
 
 export function readServerConfig() {
-  config({ path: fileURLToPath(new URL("../../../../.env", import.meta.url)), quiet: true });
+  const environmentFile =
+    process.env.PANELTONE_ENV_FILE ?? fileURLToPath(new URL("../../../../.env", import.meta.url));
+  config({ path: environmentFile, quiet: true });
   return environmentSchema.parse(process.env);
 }
