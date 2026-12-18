@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { PHOTO_LIMITS, SUPPLIER_SYSTEMS, vehicleSchema } from "@paneltone/shared";
 import type { AnalysisStatus, PanelAnalysisResult } from "@paneltone/shared";
 import { VehicleDetails } from "../vehicles/VehicleDetails";
 import { PhotoIntake } from "../photos/PhotoIntake";
 import { prepareAnalysisPhotos } from "../analysis/prepare-photos";
 import { analysePanel, getAnalysisStatus } from "../../lib/api";
+import { appendVersion, downloadArchive, openArchive, restorePhotos, workOrderNumberSchema } from "./work-order-archive";
+import type { SavedVersion, WorkOrderArchive } from "./work-order-archive";
 
 const hostedWorkspace = import.meta.env.MODE === "hosted";
 
@@ -15,6 +17,13 @@ interface WorkOrderDraftProps {
 }
 
 export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: WorkOrderDraftProps) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const [archive, setArchive] = useState<WorkOrderArchive | null>(null);
+  const [loadedVersion, setLoadedVersion] = useState<SavedVersion | null>(null);
+  const [draftKey, setDraftKey] = useState(0);
+  const [archiveBusy, setArchiveBusy] = useState(false);
+  const [archiveMessage, setArchiveMessage] = useState("");
+  const [archiveError, setArchiveError] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [status, setStatus] = useState<AnalysisStatus | null>(null);
   const [statusFailed, setStatusFailed] = useState(false);
@@ -78,8 +87,107 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
     }
   }
 
+  function restoreVersion(order: WorkOrderArchive, version: SavedVersion) {
+    const photos = restorePhotos(order, version);
+    setArchive(order);
+    setLoadedVersion(version);
+    onWorkOrderNumberChange(order.workOrderNumber);
+    setFiles(photos);
+    setResult(version.analysis ?? null);
+    setError("");
+    setArchiveError("");
+    setDraftKey((key) => key + 1);
+    setArchiveMessage(`Opened ${order.workOrderNumber}, version ${version.version}.`);
+  }
+
+  async function importOrder(event: ChangeEvent<HTMLInputElement>) {
+    event.stopPropagation();
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    setArchiveBusy(true);
+    setArchiveMessage("");
+    setArchiveError("");
+    try {
+      const order = await openArchive(file);
+      restoreVersion(order, order.versions.at(-1)!);
+    } catch (failure) {
+      setArchiveError(failure instanceof Error ? failure.message : "Could not open this file.");
+    } finally {
+      setArchiveBusy(false);
+    }
+  }
+
+  function openVersion(event: ChangeEvent<HTMLSelectElement>) {
+    event.stopPropagation();
+    const version = archive?.versions[Number(event.currentTarget.value) - 1];
+    if (!archive || !version) return;
+    try {
+      restoreVersion(archive, version);
+    } catch (failure) {
+      setArchiveMessage("");
+      setArchiveError(failure instanceof Error ? failure.message : "Could not open this version.");
+    }
+  }
+
+  function newOrder() {
+    setArchive(null);
+    setLoadedVersion(null);
+    onWorkOrderNumberChange("");
+    setFiles([]);
+    setResult(null);
+    setError("");
+    setArchiveError("");
+    setArchiveMessage("");
+    setDraftKey((key) => key + 1);
+  }
+
+  async function saveOrder() {
+    const form = formRef.current;
+    if (!form?.reportValidity()) return;
+    setArchiveMessage("");
+    setArchiveError("");
+    const fields = new FormData(form);
+    const number = workOrderNumberSchema.safeParse(workOrderNumber);
+    const vehicle = vehicleSchema.safeParse({
+      year: Number(fields.get("vehicleYear")),
+      brand: fields.get("vehicleBrand"),
+      model: fields.get("vehicleModel"),
+    });
+    const supplier = SUPPLIER_SYSTEMS.find((item) => item.id === fields.get("supplierSystemId"));
+    const country = fields.get("countryCode");
+    if (!number.success || !vehicle.success || !supplier || typeof country !== "string") {
+      setArchiveError("Enter the work-order number, vehicle details and paint system.");
+      return;
+    }
+    if (files.length < PHOTO_LIMITS.min || files.length > PHOTO_LIMITS.max) {
+      setArchiveError(`Add ${PHOTO_LIMITS.min}–${PHOTO_LIMITS.max} photographs before saving.`);
+      return;
+    }
+    setArchiveBusy(true);
+    try {
+      const order = await appendVersion(
+        archive,
+        number.data,
+        { vehicle: vehicle.data, countryCode: country, supplierSystemId: supplier.id },
+        files,
+        result ?? undefined,
+      );
+      downloadArchive(order);
+      setArchive(order);
+      setLoadedVersion(order.versions.at(-1)!);
+      onWorkOrderNumberChange(order.workOrderNumber);
+      setArchiveMessage(`Downloaded ${order.workOrderNumber}, version ${order.versions.length}.`);
+    } catch (failure) {
+      setArchiveError(failure instanceof Error ? failure.message : "Could not save this version.");
+    } finally {
+      setArchiveBusy(false);
+    }
+  }
+
   return (
     <form
+      ref={formRef}
       className="draft-form"
       onSubmit={submitReview}
       onChange={() => {
@@ -87,7 +195,34 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
         setError("");
       }}
     >
-      <fieldset className="draft-fields" disabled={isAnalysing}>
+      <fieldset className="draft-fields" disabled={isAnalysing || archiveBusy}>
+        <section className="card" aria-label="Work-order files">
+          <h2>Work-order files</h2>
+          <p className="muted">Open the latest JSON file to continue a work order. Opening a file or choosing a version replaces the current draft.</p>
+          <div className="capture-actions">
+            <label className="button secondary file-button">
+              Open work-order JSON
+              <input className="file-input" type="file" accept=".json,application/json" onChange={importOrder} />
+            </label>
+            {archive && (
+              <button className="button secondary" type="button" onClick={newOrder}>
+                New work order
+              </button>
+            )}
+          </div>
+          {archive && (
+            <label>
+              Version history
+              <select value={loadedVersion?.version} onChange={openVersion}>
+                {[...archive.versions].reverse().map((version) => (
+                  <option key={version.version} value={version.version}>
+                    Version {version.version} · {new Date(version.savedAt).toLocaleString()}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+        </section>
         <section className="card" id="work-order">
           <div className="section-heading">
             <span className="step-number">01</span>
@@ -102,6 +237,7 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
               value={workOrderNumber}
               onChange={(event) => onWorkOrderNumberChange(event.target.value)}
               placeholder="e.g. WO-00123"
+              readOnly={Boolean(archive)}
               maxLength={64}
               autoComplete="off"
               aria-describedby="work-order-number-help"
@@ -109,7 +245,7 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
             />
           </label>
           <p className="muted" id="work-order-number-help">
-            Enter or edit your workshop's job reference. It applies to this unsaved draft.
+            Use your workshop’s job reference. Saved versions remain under that work order.
           </p>
         </section>
         <section className="card" id="vehicle">
@@ -117,14 +253,22 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
             <span className="step-number">02</span>
             <h2>Vehicle details</h2>
           </div>
-          <VehicleDetails />
+          <VehicleDetails key={draftKey} vehicle={loadedVersion?.vehicle} />
         </section>
         <section className="card" id="photos">
           <div className="section-heading">
             <span className="step-number">03</span>
             <h2>Panel photographs</h2>
           </div>
-          <PhotoIntake files={files} onFilesChange={setFiles} />
+          <PhotoIntake
+            key={draftKey}
+            files={files}
+            onFilesChange={(photos) => {
+              setFiles(photos);
+              setResult(null);
+              setError("");
+            }}
+          />
         </section>
         <section className="card" id="supplier">
           <div className="section-heading">
@@ -135,8 +279,9 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
             <label>
               Country code
               <input
+                key={draftKey}
                 name="countryCode"
-                defaultValue="CA"
+                defaultValue={loadedVersion?.countryCode ?? "CA"}
                 minLength={2}
                 maxLength={2}
                 pattern="[A-Z]{2}"
@@ -146,7 +291,11 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
             </label>
             <label>
               Supplier system
-              <select name="supplierSystemId" defaultValue={SUPPLIER_SYSTEMS[0].id}>
+              <select
+                key={draftKey}
+                name="supplierSystemId"
+                defaultValue={loadedVersion?.supplierSystemId ?? SUPPLIER_SYSTEMS[0].id}
+              >
                 {SUPPLIER_SYSTEMS.map((supplier) => (
                   <option key={supplier.id} value={supplier.id}>
                     {supplier.name}
@@ -159,10 +308,15 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
             Supplier reference charts and mixing formulas will be connected in the next stage.
           </p>
         </section>
+        <div className="draft-actions">
+          <p className="muted">Each download contains every saved version and its photographs.</p>
+          <button className="button primary" type="button" onClick={saveOrder}>
+            {archiveBusy ? "Working…" : archive ? "Save new version" : "Save work order"}
+          </button>
+        </div>
         {hostedWorkspace ? (
           <p className="muted">
-            Photos and draft details stay in this browser session. AI photo review is available in
-            the local workspace.
+            AI photo review is available in the local workspace.
           </p>
         ) : (
           <div className="draft-actions">
@@ -170,7 +324,7 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
               <strong>Local AI photo review</strong>
               <br />
               <span className="muted">
-                OpenAI API usage is billed to your project. This draft is not saved.
+                OpenAI API usage is billed to your project.
               </span>
             </p>
             <button
@@ -185,6 +339,8 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
           </div>
         )}
       </fieldset>
+      {archiveMessage && <p role="status">{archiveMessage}</p>}
+      {archiveError && <p className="error-message" role="alert">{archiveError}</p>}
       {!hostedWorkspace && (
         <p className="muted ai-status" role="status">
           {isAnalysing

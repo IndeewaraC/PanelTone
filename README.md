@@ -2,11 +2,13 @@
 
 Automotive paint-matching SPA scaffold based on the [shared PanelTone project conversation](https://chatgpt.com/share/6b2495a3-5b60-83e8-8deb-aad465f7968d).
 
-The workspace uses React + Vite for the responsive SPA, Fastify for the server, shared TypeScript/Zod contracts, and a PostgreSQL schema. It includes local photograph previews and a working local-only OpenAI photo-review workflow. Authentication, persistence, calibrated colour matching and supplier formula imports are planned modules.
+The workspace uses React + Vite for the responsive SPA, Fastify for the server, shared TypeScript/Zod contracts, and a PostgreSQL schema. It includes local photograph previews and a working local-only OpenAI photo-review workflow. Authentication, shared persistence, calibrated colour matching and supplier formula imports are planned modules.
 
 ## Hosted workspace
 
-Vercel builds the web app from the repository root using `vercel.json`. The hosted workspace supports work-order drafts, photo previews, paint-system selection and the manual colour preview. Drafts and photos stay in the browser session. AI photo review runs in the local workspace.
+Vercel builds the web app from the repository root using `vercel.json`. The hosted workspace supports work-order drafts, photo previews, paint-system selection and the manual colour preview. AI photo review runs in the local workspace.
+
+To save a work order, enter its number and vehicle details, choose a paint system and add 3–8 photos. **Save work order** downloads a JSON file that contains the photographs and version history. Open your latest file with **Open work-order JSON** to resume. Use **Version history** to reopen an earlier snapshot and **Save new version** to append changes without replacing the previous version. The file is stored on your device.
 
 ## Start locally
 
@@ -80,6 +82,6 @@ The database's first startup applies `apps/api/src/database/migrations/001_initi
 - [OpenAI integration](docs/openai.md)
 - [Implementation sequence](docs/roadmap.md)
 
-To test AI review, set `OPENAI_API_KEY` in `.env`, enter a work-order number and vehicle details, add 3–8 photos, then click **Analyse panel**. The browser resizes copies before sending them through the server to OpenAI. API usage is billed to your API project. Review results appear in the same page; orders and images are not persisted by PanelTone.
+To test AI review, set `OPENAI_API_KEY` in `.env`, enter a work-order number and vehicle details, add 3–8 photos, then click **Analyse panel**. The browser resizes copies before sending them through the server to OpenAI. API usage is billed to your API project. Review results appear in the same page; save a work-order JSON file if you want to keep the draft, images and review.
 
 The AI routes are restricted to loopback addresses and local browser origins. They are for local testing until application authentication is implemented. The supplier entries are names only. No licensed colour charts, paint codes or chemical formulas are bundled. The manual swatch is temporary browser state, separate from the AI photo assessment.
