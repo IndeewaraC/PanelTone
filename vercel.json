@@ -1,0 +1,6 @@
+{
+  "framework": "vite",
+  "installCommand": "npm ci",
+  "buildCommand": "npm --prefix apps/web run build -- --mode hosted",
+  "outputDirectory": "apps/web/dist"
+}

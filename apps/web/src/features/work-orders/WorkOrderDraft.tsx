@@ -7,6 +7,8 @@ import { PhotoIntake } from "../photos/PhotoIntake";
 import { prepareAnalysisPhotos } from "../analysis/prepare-photos";
 import { analysePanel, getAnalysisStatus } from "../../lib/api";
 
+const hostedWorkspace = import.meta.env.MODE === "hosted";
+
 interface WorkOrderDraftProps {
   workOrderNumber: string;
   onWorkOrderNumberChange: (value: string) => void;
@@ -22,6 +24,7 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
   const activeRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    if (hostedWorkspace) return;
     const controller = new AbortController();
     getAnalysisStatus(controller.signal)
       .then(setStatus)
@@ -36,7 +39,7 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
 
   async function submitReview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (isAnalysing) return;
+    if (hostedWorkspace || isAnalysing) return;
     setError("");
     setResult(null);
     if (files.length < PHOTO_LIMITS.min || files.length > PHOTO_LIMITS.max) {
@@ -156,36 +159,45 @@ export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: Wor
             Supplier reference charts and mixing formulas will be connected in the next stage.
           </p>
         </section>
-        <div className="draft-actions">
-          <p>
-            <strong>Local AI photo review</strong>
-            <br />
-            <span className="muted">
-              OpenAI API usage is billed to your project. This draft is not saved.
-            </span>
+        {hostedWorkspace ? (
+          <p className="muted">
+            Photos and draft details stay in this browser session. AI photo review is available in
+            the local workspace.
           </p>
-          <button
-            className="button primary"
-            type="submit"
-            disabled={
-              isAnalysing || files.length < PHOTO_LIMITS.min || status?.configured === false
-            }
-          >
-            {isAnalysing ? "Reviewing photos…" : "Analyse panel"}
-          </button>
-        </div>
+        ) : (
+          <div className="draft-actions">
+            <p>
+              <strong>Local AI photo review</strong>
+              <br />
+              <span className="muted">
+                OpenAI API usage is billed to your project. This draft is not saved.
+              </span>
+            </p>
+            <button
+              className="button primary"
+              type="submit"
+              disabled={
+                isAnalysing || files.length < PHOTO_LIMITS.min || status?.configured === false
+              }
+            >
+              {isAnalysing ? "Reviewing photos…" : "Analyse panel"}
+            </button>
+          </div>
+        )}
       </fieldset>
-      <p className="muted ai-status" role="status">
-        {isAnalysing
-          ? "Preparing your photos and waiting for OpenAI. This can take a minute."
-          : statusFailed
-            ? "The AI service is unavailable. Check that the API is running."
-            : status?.configured
-              ? `AI review ready · ${status.model}`
-              : status
-                ? "Add an OpenAI API key to the server's .env file, then refresh this page."
-                : "Checking AI connection…"}
-      </p>
+      {!hostedWorkspace && (
+        <p className="muted ai-status" role="status">
+          {isAnalysing
+            ? "Preparing your photos and waiting for OpenAI. This can take a minute."
+            : statusFailed
+              ? "The AI service is unavailable. Check that the API is running."
+              : status?.configured
+                ? `AI review ready · ${status.model}`
+                : status
+                  ? "Add an OpenAI API key to the server's .env file, then refresh this page."
+                  : "Checking AI connection…"}
+        </p>
+      )}
       {error && (
         <p className="error-message analysis-error" role="alert">
           {error}

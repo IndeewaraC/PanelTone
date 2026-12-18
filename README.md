@@ -4,6 +4,10 @@ Automotive paint-matching SPA scaffold based on the [shared PanelTone project co
 
 The workspace uses React + Vite for the responsive SPA, Fastify for the server, shared TypeScript/Zod contracts, and a PostgreSQL schema. It includes local photograph previews and a working local-only OpenAI photo-review workflow. Authentication, persistence, calibrated colour matching and supplier formula imports are planned modules.
 
+## Hosted workspace
+
+Vercel builds the web app from the repository root using `vercel.json`. The hosted workspace supports work-order drafts, photo previews, paint-system selection and the manual colour preview. Drafts and photos stay in the browser session. AI photo review runs in the local workspace.
+
 ## Start locally
 
 Requirements: Node.js 22.12 or later and npm 10 or later. Docker is optional for the database scaffold.
@@ -18,7 +22,7 @@ Open **http://localhost:5173**. The API runs on **http://127.0.0.1:3001/api/heal
 
 Dependencies are installed once at the repository root. The frontend, API and shared contracts use local source/build paths, so installation does not require npm workspace directory links. See the [local environment notes](docs/local-environment.md).
 
-`setup` creates a root `.env` without overwriting an existing file. The SPA and health API run without database or OpenAI credentials. The OpenAI adapter reads `OPENAI_API_KEY` and configurable `OPENAI_MODEL` on the server; it is not yet connected to a public route or the UI.
+`setup` creates a root `.env` without overwriting an existing file. The SPA and health API run without database or OpenAI credentials. The OpenAI adapter reads `OPENAI_API_KEY` and configurable `OPENAI_MODEL` on the server; the AI review route is available to the local UI.
 
 ## Structure
 
