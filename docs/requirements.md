@@ -20,6 +20,7 @@ Source: [the user's shared PanelTone conversation](https://chatgpt.com/share/6b2
 
 ## Constraints to preserve
 
+- The draft has an editable workshop work-order number, independent of the internal work-order UUID. It updates the page heading and currently lasts only until reload; persistence remains pending.
 - Accept 3–8 distinct photographs for a saved analysis version. Browser validation improves feedback; the future server must enforce it independently.
 - A work-order UUID is unique globally. Its version number is a positive integer unique within that order. Allocate it on the server inside a transaction.
 - Save vehicle details per version so an older snapshot does not change when a later draft is edited.

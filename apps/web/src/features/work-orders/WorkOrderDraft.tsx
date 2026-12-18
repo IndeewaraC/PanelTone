@@ -2,26 +2,55 @@ import { SUPPLIER_SYSTEMS } from "@paneltone/shared";
 import { VehicleDetails } from "../vehicles/VehicleDetails";
 import { PhotoIntake } from "../photos/PhotoIntake";
 
-export function WorkOrderDraft() {
+interface WorkOrderDraftProps {
+  workOrderNumber: string;
+  onWorkOrderNumberChange: (value: string) => void;
+}
+
+export function WorkOrderDraft({ workOrderNumber, onWorkOrderNumberChange }: WorkOrderDraftProps) {
   return (
     <form className="draft-form" onSubmit={(event) => event.preventDefault()}>
-      <section className="card" id="vehicle">
+      <section className="card" id="work-order">
         <div className="section-heading">
           <span className="step-number">01</span>
+          <h2>Work order details</h2>
+        </div>
+        <label htmlFor="work-order-number">
+          Work-order number
+          <input
+            id="work-order-number"
+            name="workOrderNumber"
+            type="text"
+            value={workOrderNumber}
+            onChange={(event) => onWorkOrderNumberChange(event.target.value)}
+            placeholder="e.g. WO-00123"
+            maxLength={64}
+            autoComplete="off"
+            aria-describedby="work-order-number-help"
+            required
+          />
+        </label>
+        <p className="muted" id="work-order-number-help">
+          Enter or edit your workshop's job reference. It applies to this unsaved draft.
+        </p>
+      </section>
+      <section className="card" id="vehicle">
+        <div className="section-heading">
+          <span className="step-number">02</span>
           <h2>Vehicle details</h2>
         </div>
         <VehicleDetails />
       </section>
       <section className="card" id="photos">
         <div className="section-heading">
-          <span className="step-number">02</span>
+          <span className="step-number">03</span>
           <h2>Panel photographs</h2>
         </div>
         <PhotoIntake />
       </section>
       <section className="card" id="supplier">
         <div className="section-heading">
-          <span className="step-number">03</span>
+          <span className="step-number">04</span>
           <h2>Paint system</h2>
         </div>
         <div className="field-grid">

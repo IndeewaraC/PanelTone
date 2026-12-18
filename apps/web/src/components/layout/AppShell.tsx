@@ -16,6 +16,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </span>
         </a>
         <nav aria-label="Workspace">
+          <a href="#work-order">Work order</a>
           <a href="#vehicle">Vehicle</a>
           <a href="#photos">Photographs</a>
           <a href="#supplier">Paint system</a>

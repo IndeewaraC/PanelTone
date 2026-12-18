@@ -1,17 +1,25 @@
+import { useState } from "react";
 import { AppShell } from "../components/layout/AppShell";
 import { WorkOrderDraft } from "../features/work-orders/WorkOrderDraft";
 import { ColourPreview } from "../features/paint-matching/ColourPreview";
 
 export function App() {
+  const [workOrderNumber, setWorkOrderNumber] = useState("");
+
   return (
     <AppShell>
       <header className="page-heading">
         <p className="eyebrow">A closer match starts here</p>
-        <h1>New work order</h1>
+        <h1>
+          {workOrderNumber.trim() ? `Work order ${workOrderNumber.trim()}` : "New work order"}
+        </h1>
         <p>Choose a vehicle and capture the panel from a few different angles.</p>
       </header>
       <div className="workspace-grid">
-        <WorkOrderDraft />
+        <WorkOrderDraft
+          workOrderNumber={workOrderNumber}
+          onWorkOrderNumberChange={setWorkOrderNumber}
+        />
         <aside className="sidebar">
           <ColourPreview />
           <section className="card photo-guide">
